@@ -1,0 +1,21 @@
+DEFECTORS DATASET INSPECTION
+============================
+
+Total projects: 24
+Total bug-inducing commits: 25796
+Total file associations: 48940
+
+Dataset files:
+1. defectors.zip
+2. filtered_bug_inducing_commits.yaml
+3. repo_links.yaml
+
+Dataset format:
+- Parquet (compressed)
+- YAML metadata
+
+Project location:
+C:\dev\Kasauti\data
+
+Inspection date:
+6 November 2026
