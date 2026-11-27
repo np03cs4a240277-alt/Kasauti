@@ -82,10 +82,11 @@ def test_parse_wrong_shape():
     assert parse_findings('"hello"') == ([], "bad_format")
 
 
-def test_prompt_contains_the_diff_and_asks_for_json():
+def test_instructions_come_after_the_diff():
     prompt = build_prompt("DIFF TEXT HERE")
-    assert prompt.endswith("DIFF TEXT HERE")
-    assert "JSON" in prompt
+    assert "DIFF TEXT HERE" in prompt
+    assert prompt.index("DIFF TEXT HERE") < prompt.index("Answer with JSON only")
+    assert prompt.rstrip().endswith("]}")
 
 
 def test_review_ok(monkeypatch):

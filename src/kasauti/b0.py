@@ -5,11 +5,21 @@ import json
 from kasauti.llm_client import ask_llm
 from kasauti.preprocessor import count_tokens, preprocess
 
-PROMPT = """You are a careful code reviewer. Review the Python change below.
-
-Each line of the change starts with a line number of the NEW file.
+# The instructions come AFTER the diff. If the input is too long, the model
+# server cuts off the start of the prompt, so the task must not be at the start.
+PROMPT_START = """Below is a change to Python code.
+Each line starts with a line number of the NEW file.
 Lines marked "+" were added. Lines marked "-" were removed (they have no number).
 Other lines are unchanged context.
+
+CHANGE:
+"""
+
+PROMPT_END = """
+
+END OF CHANGE.
+
+You are a careful code reviewer. Review the change above.
 
 Look for three kinds of problems:
 1. bugs
@@ -17,6 +27,7 @@ Look for three kinds of problems:
 3. bad error handling
 
 Only report real problems in the added ("+") lines. Do not comment on style.
+Report at most 8 findings, the most serious first. Keep each explanation to one sentence.
 If you find no real problem, return an empty list.
 
 Answer with JSON only, in exactly this form:
@@ -27,13 +38,11 @@ Answer with JSON only, in exactly this form:
    "explanation": "what is wrong and why",
    "evidence": "the code that shows it"}
 ]}
-
-CHANGE:
 """
 
 
 def build_prompt(diff_text):
-    return PROMPT + diff_text
+    return PROMPT_START + diff_text + PROMPT_END
 
 
 def parse_findings(text):
