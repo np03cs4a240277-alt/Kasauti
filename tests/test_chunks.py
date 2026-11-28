@@ -57,3 +57,26 @@ def test_build_chunks_fetches_each_file(monkeypatch):
     parsed = ParsedDiff(files=[make_file([8])])
     chunks = build_chunks(parsed, "core", "abc123")
     assert len(chunks) == 1
+BIG = "def big():\n" + "    x = 1\n" * 300   # lines 1 to 301
+
+
+def test_big_unit_becomes_a_window(monkeypatch):
+    monkeypatch.setattr(chunker, "MAX_CHUNK_TOKENS", 100)
+    chunks = chunks_for_file(make_file([150]), BIG)
+    assert len(chunks) == 1
+    assert chunks[0]["kind"] == "window"
+    assert chunks[0]["start"] == 125
+    assert chunks[0]["end"] == 175
+    assert "  150 +     x = 1" in chunks[0]["text"]
+
+
+def test_far_apart_changes_give_two_windows(monkeypatch):
+    monkeypatch.setattr(chunker, "MAX_CHUNK_TOKENS", 100)
+    chunks = chunks_for_file(make_file([100, 300]), BIG)
+    assert len(chunks) == 2
+
+
+def test_long_window_is_cut_into_pieces(monkeypatch):
+    monkeypatch.setattr(chunker, "MAX_CHUNK_TOKENS", 100)
+    chunks = chunks_for_file(make_file(list(range(2, 302))), BIG)
+    assert len(chunks) == 3

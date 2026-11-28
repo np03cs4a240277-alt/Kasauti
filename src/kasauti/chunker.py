@@ -2,6 +2,12 @@
 import ast
 
 from kasauti.source_fetch import get_file_at_commit
+from kasauti.preprocessor import count_tokens
+
+
+MAX_CHUNK_TOKENS = 3000   # bigger units are cut into windows
+WINDOW_CONTEXT = 25       # lines kept before and after a changed line
+WINDOW_MAX_LINES = 120    # no window is longer than this
 
 
 def find_units(source):
@@ -109,16 +115,19 @@ def chunks_for_file(changed_file, source):
         part = lines[unit["start"] - 1 : unit["end"]]
         text = number_lines(part, unit["start"], added)
 
-        chunks.append(
-            {
+        if count_tokens(text) > MAX_CHUNK_TOKENS:
+            chunks.extend(
+                window_chunks(changed_file.path, unit, lines, added)
+            )
+        else:
+            chunks.append({
                 "file": changed_file.path,
                 "name": unit["name"],
                 "kind": "unit",
                 "start": unit["start"],
                 "end": unit["end"],
                 "text": text
-            }
-        )
+            })
 
         covered.update(
             range(unit["start"], unit["end"] + 1)
@@ -162,5 +171,60 @@ def build_chunks(parsed, repo, commit):
         chunks.extend(
             chunks_for_file(changed_file, source)
         )
+
+    return chunks
+
+
+def window_chunks(path, unit, lines, added):
+    """Cut a big unit into windows around its changed lines."""
+    changed = sorted(
+        n for n in added
+        if unit["start"] <= n <= unit["end"]
+    )
+
+    # a window around each changed line; windows that touch are merged
+    windows = []
+
+    for n in changed:
+        start = max(unit["start"], n - WINDOW_CONTEXT)
+        end = min(unit["end"], n + WINDOW_CONTEXT)
+
+        if windows and start <= windows[-1][1] + 1:
+            windows[-1][1] = max(windows[-1][1], end)
+        else:
+            windows.append([start, end])
+
+    # cut windows that are too long into pieces
+    chunks = []
+
+    for start, end in windows:
+        piece_start = start
+
+        while piece_start <= end:
+            piece_end = min(
+                end, piece_start + WINDOW_MAX_LINES - 1
+            )
+
+            part = lines[piece_start - 1 : piece_end]
+
+            header = (
+                f"# partial view of {unit['name']} "
+                f"(lines {unit['start']}-{unit['end']})"
+            )
+
+            text = header + "\n" + number_lines(
+                part, piece_start, added
+            )
+
+            chunks.append({
+                "file": path,
+                "name": unit["name"],
+                "kind": "window",
+                "start": piece_start,
+                "end": piece_end,
+                "text": text
+            })
+
+            piece_start = piece_end + 1
 
     return chunks
