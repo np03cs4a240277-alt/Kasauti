@@ -1,122 +1,44 @@
 ﻿import pandas as pd
 
 file_path = "data/defectors/jit_bug_prediction_splits/random/test.parquet.gzip"
-
 df = pd.read_parquet(file_path)
 
 
-# Check whether a record contains line numbers
-def has_bug_lines(value):
-    if value is None:
+def has_bug_label(lines):
+    if lines is None:
         return False
-
-    try:
-        return len(value) > 0
-    except TypeError:
-        return False
+    return len(lines) > 0
 
 
-df["is_bug"] = df["lines"].apply(has_bug_lines)
+df["has_bug_label"] = df["lines"].apply(has_bug_label)
 
+# Count file rows
+total_rows = len(df)
+labeled_rows = int(df["has_bug_label"].sum())
+unlabeled_rows = total_rows - labeled_rows
 
-print("=" * 60)
-print("1. BASIC DATASET INFORMATION")
-print("=" * 60)
+print("File rows:", total_rows)
+print("Rows with a bug label:", labeled_rows)
+print("Rows without a bug label:", unlabeled_rows)
 
-print("Total rows:", len(df))
-print("Rows with non-empty lines:", int(df["is_bug"].sum()))
-print("Rows with empty lines:", int((~df["is_bug"]).sum()))
+# Combine rows that belong to the same commit
+commit_labels = df.groupby("commit")["has_bug_label"].any()
 
-print("\nActual data types in lines column:")
-print(df["lines"].apply(type).value_counts())
+total_commits = len(commit_labels)
+labeled_commits = int(commit_labels.sum())
+unlabeled_commits = total_commits - labeled_commits
 
-print("\nExample lines values:")
-for value in df["lines"].head(5):
-    print(repr(value))
+print("\nCommits:", total_commits)
+print("Commits with a bug label:", labeled_commits)
+print("Commits without a bug label:", unlabeled_commits)
 
+# Show one example
+examples = df[df["has_bug_label"]]
 
-print("\n" + "=" * 60)
-print("2. COMMIT INFORMATION")
-print("=" * 60)
-
-per_commit = df.groupby("commit")["is_bug"].any()
-
-print("Total commits:", len(per_commit))
-print("Commits with non-empty lines:", int(per_commit.sum()))
-print("Commits without non-empty lines:", int((~per_commit).sum()))
-
-
-print("\n" + "=" * 60)
-print("3. REPOSITORY INFORMATION")
-print("=" * 60)
-
-print(df["repo"].value_counts())
-
-
-print("\n" + "=" * 60)
-print("4. PYTHON FILE CHECK")
-print("=" * 60)
-
-python_files = df["filepath"].str.endswith(".py", na=False)
-
-print("Python files:", int(python_files.sum()), "of", len(df))
-
-
-print("\n" + "=" * 60)
-print("5. DIFF FORMAT CHECK")
-print("=" * 60)
-
-diffs = df["content"].fillna("")
-
-print(
-    "Diffs starting with @@:",
-    int(diffs.str.startswith("@@").sum()),
-    "of",
-    len(df)
-)
-
-print("\nDiff length (characters):")
-print(diffs.str.len().describe())
-
-
-print("\n" + "=" * 60)
-print("6. NON-EMPTY LINES EXAMPLE")
-print("=" * 60)
-
-bug_rows = df[df["is_bug"]]
-
-if not bug_rows.empty:
-    bug = bug_rows.iloc[0]
-
-    print("Repository:", bug["repo"])
-    print("File:", bug["filepath"])
-    print("Commit:", bug["commit"])
-    print("Lines:", list(bug["lines"]))
-    print("\nDiff:")
-    print(bug["content"][:1500])
-else:
-    print("No records with non-empty lines found.")
-
-
-print("\n" + "=" * 60)
-print("7. EMPTY LINES EXAMPLE")
-print("=" * 60)
-
-empty_rows = df[~df["is_bug"]]
-
-if not empty_rows.empty:
-    clean = empty_rows.iloc[0]
-
-    print("Repository:", clean["repo"])
-    print("File:", clean["filepath"])
-    print("Commit:", clean["commit"])
-    print("Lines:", clean["lines"])
-    print("\nDiff:")
-    print(clean["content"][:1500])
-else:
-    print("No records with empty lines found.")
-
-
-print("\n" + "=" * 60)
-print("LABEL CHECK COMPLETED")
-print("=" * 60)
+if len(examples) > 0:
+    row = examples.iloc[0]
+    print("\nExample:")
+    print("Repository:", row["repo"])
+    print("File:", row["filepath"])
+    print("Commit:", row["commit"])
+    print("Label line numbers:", list(row["lines"]))
