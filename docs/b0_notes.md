@@ -151,3 +151,25 @@ It returns a dictionary: status (ok or failed), error, findings, token counts, s
 - The findings and token counts are identical to step 4. The temperature is 0, so the same prompt gives the same reply. Only the time changes.
 - `status: ok` only means the reply was readable. The findings are still weak: all are "Code Refactoring / Low", four are on `task.py` lines 193 to 198, and two pairs are exact duplicates.
 
+
+
+## B0 Step 8: Run B0 on the 10 pilot commits and save the results
+
+**What I did**
+- Wrote `scripts/run_b0_pilot.py`. It runs `review_b0()` on each pilot commit, one after another, with one model request per commit.
+- Ran: `python .\scripts\run_b0_pilot.py` (Ollama running).
+- Saved one JSON object per commit (one line each) in `results/b0_pilot.jsonl`. Each line has the findings, token counts, time, `exceeds_context`, the raw reply, and the commit's label, repo and size group.
+- Checked the file with `Get-Content .\results\b0_pilot.jsonl | Measure-Object -Line` (10 lines).
+
+**Result**
+- All 10 reviews finished with `status: ok` and no errors. Total about 199 s, mean about 20 s.
+- 4 of 10 commits (sizes L and XL) were larger than the 8,192-token window, so Ollama cut them (`prompt_tokens` = 8192).
+- Findings: 55 in total. All 5 bug commits had findings. Of the 5 clean commits, 2 had findings (8 each).
+
+**What I noticed**
+- The findings are mostly style or duplication, not functional bugs. Many are repeated, and some evidence is wrong.
+- The two clean commits that were cut returned no findings, but the model only saw the end of them, so this is not a reliable result.
+- `status: ok` only means the reply was readable, not that the findings are correct.
+- The same commit gave different findings from my earlier single run, so results can vary a little even at temperature 0.
+
+**Next:** step 9, check how many findings point at added lines, and compare one bug commit with its real fix.
