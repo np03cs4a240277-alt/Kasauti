@@ -69,4 +69,15 @@ I wrote scripts/try_b0_reply.py.
 I ran python scripts/try_b0_reply.py.
 I sent one prompt to Ollama and inspected the raw reply and request information.
 
+## result of step 4
+The B0 pipeline works. The request succeeded in 19.47 s with no error: 695 prompt tokens, 790 output tokens, and not cut off. But the answer is poor. The model wrapped the JSON in markdown fences, returned the maximum 8 findings with four of them duplicates, labelled everything "Code Refactoring / Low" instead of functional problems, and quoted a comment that is not in some of the files. A successful request does not mean correct findings.
 
+## B0 Step 5A
+I wrote src/kasauti/b0.py with parse_findings().
+It reads JSON and handles Markdown code markers.
+It returns findings and an error message when needed.
+
+## B0 Step 5B
+I wrote tests/test_b0.py.
+I ran python -m pytest .\tests\test_b0.py -q.
+I tested normal JSON, fenced JSON and invalid inputs.
