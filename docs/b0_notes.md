@@ -63,3 +63,10 @@ No model request was made.
 I wrote scripts/try_b0_prompt.py.
 I ran python scripts/try_b0_prompt.py.
 The script printed the code changes followed by the instructions.
+
+## B0 Step 4
+I wrote scripts/try_b0_reply.py.
+I ran python scripts/try_b0_reply.py.
+I sent one prompt to Ollama and inspected the raw reply and request information.
+
+
