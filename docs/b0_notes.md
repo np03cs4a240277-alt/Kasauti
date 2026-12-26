@@ -57,3 +57,9 @@ I ran python scripts/try_b0_input.py using my venv.
 I wrote scripts/try_b0_input.py.
 I loaded one pilot commit and counted its files and estimated tokens.
 No model request was made.
+
+
+## B0 Step 3
+I wrote scripts/try_b0_prompt.py.
+I ran python scripts/try_b0_prompt.py.
+The script printed the code changes followed by the instructions.
