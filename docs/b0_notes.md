@@ -98,3 +98,30 @@ ask_llm(prompt, config) sends one request to Ollama.
 If there is no error and the reply was not cut off, parse_findings() reads the findings.
 It returns a dictionary: status (ok or failed), error, findings, token counts, seconds, cut_off, exceeds_context and the raw reply.
 
+## B0 Step 6B: Test review_b0()
+
+**What I did**
+- Added five tests for `review_b0()` to `tests/test_b0.py`, below the six parser tests.
+- The tests use a fake model reply instead of a real Ollama call, so they are fast and give the same result every time.
+- Ran: `python -m pytest tests/test_b0.py -q` (result: 11 passed, 6 parser + 5 review).
+
+**Why**
+- Real model runs take 20 to 70 seconds and the reply changes each time.
+- A fake reply lets me force failures (timeout, bad JSON, cut-off reply) and check that B0 reports them correctly.
+- If a pilot result looks strange later, I know the bug is not in `review_b0()`.
+
+**What the five tests check**
+- `test_review_ok`: a good reply gives status `ok`, one finding, and exactly one request sent.
+- `test_review_timeout`: a timeout error gives status `failed` and error `timeout`.
+- `test_review_bad_json`: a broken reply gives error `invalid_json`.
+- `test_review_cut_off`: a reply that hit the output limit gives error `output_cut_off`.
+- `test_review_context_limit`: when prompt tokens plus reply allowance are over the context window, `exceeds_context` is `True`, and B0 still sends one request.
+
+**New words**
+- fixture: reusable test setup.
+- monkeypatch: temporarily swaps a real function for a fake one during a test.
+- assert: checks that something is true.
+
+**What I learned**
+- B0 sends one request per commit and reports failures instead of crashing.
+- `exceeds_context` only records a warning. B0 does not shorten or split the prompt. That is a job for later versions.
