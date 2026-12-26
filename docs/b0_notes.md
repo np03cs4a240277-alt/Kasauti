@@ -172,4 +172,26 @@ It returns a dictionary: status (ok or failed), error, findings, token counts, s
 - `status: ok` only means the reply was readable, not that the findings are correct.
 - The same commit gave different findings from my earlier single run, so results can vary a little even at temperature 0.
 
-**Next:** step 9, check how many findings point at added lines, and compare one bug commit with its real fix.
+
+
+
+## B0 Step 9
+I analysed the results from all 10 pilot commits in results/b0_pilot.jsonl.
+All 10 reviews completed successfully in 198.67 seconds, averaging 19.87 seconds.
+B0 reported 55 findings, and 35 overlapped lines added by the commits.
+All 5 bug-labelled commits and 2 of the 5 clean-labelled commits received findings.
+Four commits exceeded the estimated context budget, so the model may have received shortened inputs.
+
+## B0 Step 10
+I compared Sentry commit 54b0ebe208 with its linked fix 06f5e6e37b.
+The fix updated status handling for resolvedInNextRelease in group_details.py.
+I checked B0's saved findings for this commit.
+B0 reported findings in deletion.py and merge.py and missed the linked status-handling issue.
+The dataset link alone cannot prove that the earlier commit caused the issue.
+
+## B0 Step 11
+I completed the B0 implementation, unit tests and 10-commit pilot.
+B0 sends one prompt per commit and saves findings, token counts and runtime.
+B0 can report findings even when the input exceeds the context budget.
+Some findings were repeated or weakly supported, so their accuracy needs further evaluation.
+Next, I will build B1 to divide large code changes into smaller chunks and compare its results with B0.
