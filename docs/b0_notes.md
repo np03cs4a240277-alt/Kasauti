@@ -81,3 +81,20 @@ It returns findings and an error message when needed.
 I wrote tests/test_b0.py.
 I ran python -m pytest .\tests\test_b0.py -q.
 I tested normal JSON, fenced JSON and invalid inputs.
+
+## B0 Step 6A
+I added review_b0() to src/kasauti/b0.py.
+I checked the function with the Python import command.
+The function prepares one prompt and returns a structured result.
+
+In more detail: it adds review_b0(), the main B0 function. It joins everything you built so far. You give it one parsed commit, and it does the whole review and returns one result.
+
+What the code does, in order:
+
+preprocess(parsed) turns the commit into numbered code text.
+It adds the instructions after the code, to make the prompt.
+count_tokens(prompt) estimates the prompt size. exceeds_context is True if prompt tokens plus the 1,500-token reply allowance is more than 8,192. It is a warning flag only, because B0 still sends the request and records the flag.
+ask_llm(prompt, config) sends one request to Ollama.
+If there is no error and the reply was not cut off, parse_findings() reads the findings.
+It returns a dictionary: status (ok or failed), error, findings, token counts, seconds, cut_off, exceeds_context and the raw reply.
+
