@@ -49,3 +49,11 @@ B0 prepares the prompt (later)
 llm_client.py
     ↓
 Ollama response
+
+
+
+## B0 Step 2
+I ran python scripts/try_b0_input.py using my venv.
+I wrote scripts/try_b0_input.py.
+I loaded one pilot commit and counted its files and estimated tokens.
+No model request was made.
