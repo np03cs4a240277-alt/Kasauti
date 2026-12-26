@@ -98,6 +98,8 @@ ask_llm(prompt, config) sends one request to Ollama.
 If there is no error and the reply was not cut off, parse_findings() reads the findings.
 It returns a dictionary: status (ok or failed), error, findings, token counts, seconds, cut_off, exceeds_context and the raw reply.
 
+
+
 ## B0 Step 6B: Test review_b0()
 
 **What I did**
@@ -125,3 +127,27 @@ It returns a dictionary: status (ok or failed), error, findings, token counts, s
 **What I learned**
 - B0 sends one request per commit and reports failures instead of crashing.
 - `exceeds_context` only records a warning. B0 does not shorten or split the prompt. That is a job for later versions.
+
+
+
+## B0 Step 7: Run B0 on one real pilot commit
+
+**What I did**
+- Wrote `scripts/try_b0_review.py`.
+- It picks the smallest pilot commit (`71867f94…`), loads its changes, runs `review_b0()` once, and prints the full result as JSON.
+- Ran: `python .\scripts\try_b0_review.py` (Ollama running).
+
+**Why**
+- Steps 2 to 5 tested the pieces one by one. This step checks that `review_b0()` does the whole job by itself: build the prompt, ask the model, parse the reply and return the result.
+
+**Result**
+- `status: ok`, `error: null`: the reply was read without problems.
+- 8 findings, and the markdown fences were removed by the parser (`raw_text` still has them).
+- `estimated_tokens` 613, `prompt_tokens` 695, `output_tokens` 790.
+- `seconds` 25.69, `cut_off` false, `exceeds_context` false.
+
+**What I noticed**
+- Our token estimate (613) is about 12% lower than Ollama's real count (695), so `exceeds_context` is only a rough warning.
+- The findings and token counts are identical to step 4. The temperature is 0, so the same prompt gives the same reply. Only the time changes.
+- `status: ok` only means the reply was readable. The findings are still weak: all are "Code Refactoring / Low", four are on `task.py` lines 193 to 198, and two pairs are exact duplicates.
+
