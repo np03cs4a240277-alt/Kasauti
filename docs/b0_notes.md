@@ -1,0 +1,51 @@
+# B0 Step 1
+I ran Get-Content on parser.py, preprocessor.py, llm_client.py and loader.py.
+I wrote docs/b0_notes.md.
+I learned how the loader, parser, preprocessor and model client connect.
+No B0 code was written in this step.
+
+1. parser.py — Understands changes
+A diff is a record of changes to code. + means added and - means removed.
+1. parse_diff() reads the diff. Turning text into structured data is called parsing.
+2. Hunk stores one section of changed code.
+3. ChangedFile stores a file's path and its hunks.
+4. ParsedDiff holds the files that were kept and paths that were skipped.
+5. The parser gives structured changes to the preprocessor.
+
+2. preprocessor.py — Prepares text for the model
+1. number_hunk() adds line numbers to the changed code.
+2. render_file() combines the sections of one file into text.
+3. count_tokens() estimates the number of tokens. Tokens are small pieces of text the model reads.
+4. preprocess() combines the files and returns text, token count, file names and skipped paths.
+5. B0 can use this text to prepare its model request.
+
+3. llm_client.py — Talks to Ollama
+1. ask_llm(prompt, config) accepts a prompt, which is the text we send to the model.
+2. It reads the model settings from your configuration.
+3. It sends the prompt to Ollama and receives a response.
+4. Ollama's response uses JSON, a text format with named fields, such as {"error": null}.
+5. It returns the answer text, time taken, token counts, error and cut_off flag.
+cut_off means the model reported that its answer reached the output limit. Cutting text short is called truncation.
+
+The context window is the model's working space for tokens. Your configured window is 8,192 tokens.
+
+4. loader.py — Loads your dataset
+1. load_plan() reads docs/commit_list.csv.
+2. load_rows() reads data/selected_rows.parquet.
+3. build_parsed_commit() takes the rows belonging to one commit.
+4. It calls parse_diff() for each file's changes.
+5. It combines those files into one ParsedDiff.
+
+
+How they connect
+loader.py
+    ↓
+parser.py
+    ↓
+preprocessor.py
+    ↓
+B0 prepares the prompt (later)
+    ↓
+llm_client.py
+    ↓
+Ollama response
